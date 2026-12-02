@@ -7,7 +7,7 @@
   document.body.prepend(cv);
   const ctx = cv.getContext('2d');
   const calm = window.KAS_CALM ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const INK = '#1d1d1d', PAPER = '#e4e2dd';
+  const INK = '#111', PAPER = '#f2f2f2';
   const j = a => (Math.random() - 0.5) * a;
 
   // pen primitives, all in local coordinates around (0,0)
@@ -162,7 +162,7 @@
       ctx.beginPath();
       for (let i = 0; i < 10; i++) { const a = i * 0.628, r0 = 6 + k * 14, r1 = r0 + 6; ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); }
       ctx.stroke();
-      ctx.font = '700 20px Caveat, cursive';
+      ctx.font = '700 18px Kalam, cursive';
       ctx.fillText('+100', -14, -18 - k * 16);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);

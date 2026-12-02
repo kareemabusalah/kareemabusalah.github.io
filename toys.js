@@ -23,7 +23,7 @@ if (typeof document !== 'undefined') {
   const css = (v, d) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d;
   const G = css('--g', '#7ee8ff'), PINK = css('--pink', '#ff6ad5'), SUN = css('--sun', '#ffd23f'),
         LINE = css('--line', '#2a2560'), DIM = css('--dim', '#7a72d6'), TXT = css('--txt', '#e6e8ff'), BG = css('--bg', '#05040f');
-  const pen = cv => { const cx = cv.getContext('2d'); cx.font = '8px "Press Start 2P", monospace'; cx.imageSmoothingEnabled = false; return cx; };
+  const pen = cv => { const cx = cv.getContext('2d'); cx.font = '600 10px "JetBrains Mono", monospace'; cx.imageSmoothingEnabled = false; return cx; };
 
   if ($('sweep')) {
     const cv = $('sw_c'), cx = pen(cv), W = cv.width, H = cv.height, P = 34;

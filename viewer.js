@@ -8,14 +8,14 @@ document.querySelectorAll('.v3d').forEach(box => {
   const canvas = box.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, antialias: false});
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xefede8);
+  scene.background = new THREE.Color(0xffffff);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1e6);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.autoRotate = !(window.KAS_CALM ?? matchMedia('(prefers-reduced-motion: reduce)').matches);
   controls.autoRotateSpeed = 1.2;
   canvas.addEventListener('pointerdown', () => controls.autoRotate = false, {once: true});
-  scene.add(new THREE.HemisphereLight(0xeaffea, 0x0a200a, 2.2));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2));
   const sun = new THREE.DirectionalLight(0xffffff, 2);
   sun.position.set(1, 2, 1.5);
   scene.add(sun);
@@ -23,7 +23,7 @@ document.querySelectorAll('.v3d').forEach(box => {
   let pixel = true;  // 8-bit look by default; the button switches to full resolution
   const size = () => {
     const w = box.clientWidth, h = canvas.clientHeight;
-    renderer.setPixelRatio(pixel ? 0.8 : devicePixelRatio);
+    renderer.setPixelRatio(pixel ? 0.8 : Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -43,7 +43,7 @@ document.querySelectorAll('.v3d').forEach(box => {
       if (!o.isMesh) return;
       o.geometry.computeVertexNormals();
       o.material.flatShading = true;
-      o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), new THREE.LineBasicMaterial({color: 0x161616})));
+      o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), new THREE.LineBasicMaterial({color: 0x111111})));
     });
     const b = new THREE.Box3().setFromObject(model), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;
     model.position.sub(c);
@@ -85,8 +85,10 @@ document.querySelectorAll('.v3d').forEach(box => {
   });
   const amp = () => +box.dataset.mode.split(',')[2] * 0.2;  // exaggerated: the real tip motion is far smaller
 
-  renderer.setAnimationLoop(() => {
+  const loop = () => {
     if (on) bend(amp() * Math.sin((performance.now() - t0) / 1000 * 2 * Math.PI));  // slowed from 27.6 Hz to 1 Hz
     controls.update(); renderer.render(scene, camera);
-  });
+  };
+  // only spend GPU on viewers that are actually on screen
+  new IntersectionObserver(([e]) => renderer.setAnimationLoop(e.isIntersecting ? loop : null)).observe(box);
 });

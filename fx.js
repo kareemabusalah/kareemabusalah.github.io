@@ -38,7 +38,7 @@
         chars = []; hot = {};
         for (var i = 0; i < cols * rows; i++) chars.push(rnd(GLYPHS));
         cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        cx.font = (C + 2) + 'px VT323, monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.font = (C - 2) + 'px "JetBrains Mono", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
         for (i = 0; i < chars.length; i++) cell(i, 0.1, DIM);
       }
       function frame(t) {

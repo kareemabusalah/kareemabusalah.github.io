@@ -55,7 +55,7 @@
     if (!calm && shown && speed > 2) {
       for (let i = 0; i < Math.min(1, speed / 10); i++) {
         parts.push({x: x + 18 + Math.random() * 4, y: y + 22 + Math.random() * 4, vx: -vx * 0.05 + Math.random() - 0.3,
-                    vy: -vy * 0.05 + Math.random() * 0.8, life: 1, c: Math.random() < 0.5 ? '#161616' : '#8a857c'});
+                    vy: -vy * 0.05 + Math.random() * 0.8, life: 1, c: Math.random() < 0.5 ? '#111' : '#999'});
       }
     }
     ctx.clearRect(0, 0, cv.width, cv.height);
@@ -72,9 +72,9 @@
     for (const s of shots) {
       const k = (now - s.t) / 280;
       ctx.globalAlpha = 1 - k;
-      ctx.fillStyle = '#161616';
+      ctx.fillStyle = '#111';
       for (let i = 0; i < 8; i++) ctx.fillRect(Math.round(s.x - i * 5 * (1 + k * 3)), Math.round(s.y - i * 5 * (1 + k * 3)), 3, 3);
-      ctx.fillStyle = '#8a857c';
+      ctx.fillStyle = '#999';
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 4 + k * 22; ctx.fillRect(Math.round(s.x + Math.cos(a) * r), Math.round(s.y + Math.sin(a) * r), 3, 3); }
     }
     ctx.globalAlpha = 1;
@@ -88,7 +88,7 @@
       tgt.classList.add('on');
     } else tgt.classList.remove('on');
 
-    if (parts.length || shots.length || Math.abs(tilt) > 0.3 || over) raf = requestAnimationFrame(frame);
+    if (parts.length || shots.length || Math.abs(tilt) > 0.3) raf = requestAnimationFrame(frame);  // idle = no loop; scroll/move wake it
   }
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
   addEventListener('scroll', wake, {passive: true});
