@@ -1,11 +1,10 @@
 // Ink-sketch space behind every page: scribbled stars, a sun, planets, a satellite, shooting stars, and aliens you can click to pop.
 // Every doodle is built once as a jittered Path2D so the lines look hand drawn but hold still. Hidden by CSS when interactive mode is off (html.calm).
 (() => {
-  const cv = document.createElement('canvas');
-  cv.className = 'stars';
-  cv.setAttribute('aria-hidden', 'true');
-  document.body.prepend(cv);
-  const ctx = cv.getContext('2d');
+  // two layers: the scene is painted once (a still picture, no per-frame cost); aliens and meteors get their own canvas that only animates while one is flying
+  const mk = () => { const c = document.createElement('canvas'); c.className = 'stars'; c.setAttribute('aria-hidden', 'true'); document.body.prepend(c); return c; };
+  const fx = mk(), cv = mk();  // prepend order puts fx above the scene
+  let ctx = cv.getContext('2d');
   const calm = window.KAS_CALM ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const INK = '#111', PAPER = '#f2f2f2';
   const j = a => (Math.random() - 0.5) * a;
@@ -72,16 +71,15 @@
   const KINDS = [{draw: [BUG(), BUG()], sp: 0.5, r: 16}, {draw: [UFO()], sp: 0.9, r: 22, ufo: true}, {draw: [ROCKET()], sp: 1.3, r: 16, rocket: true}];
   const flame = FLAME();
 
-  let w, h, dpr, stars = [], aliens = [], pops = [], meteors = [], nextAlien = 6000, nextMeteor = 8000;
+  let w, h, dpr, stars = [], aliens = [], pops = [], meteors = [];
   const seed = () => {
     dpr = Math.min(devicePixelRatio || 1, 1.5);
     w = innerWidth; h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr;
+    cv.width = fx.width = w * dpr; cv.height = fx.height = h * dpr;
     stars = Array.from({length: Math.round(w * h / 11000)}, () => {
       const z = Math.random() < 0.7 ? 1 : Math.random() < 0.75 ? 2 : 3;  // 1 far ... 3 near
       const k = Math.random();
-      return {x: Math.random() * w, y: Math.random() * h * 3, z, p: STARS[k < 0.35 ? 3 : k < 0.65 ? 0 : k < 0.85 ? 1 : 2](),
-              rot: Math.random() * 6.28, t: Math.random() * 6.28, s: 0.6 + Math.random() * 1.6};
+      return {x: Math.random() * w, y: Math.random() * h, z, p: STARS[k < 0.35 ? 3 : k < 0.65 ? 0 : k < 0.85 ? 1 : 2](), rot: Math.random() * 6.28};
     });
   };
 
@@ -93,37 +91,24 @@
     if (fill) { ctx.fillStyle = PAPER; ctx.fill(path); ctx.fillStyle = INK; }
     ctx.stroke(path);
   };
+  const pen = c => { ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = ctx.fillStyle = INK; ctx.lineWidth = 1.5; ctx.lineCap = ctx.lineJoin = 'round'; };
 
-  function draw(t) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.strokeStyle = ctx.fillStyle = INK;
-    ctx.lineWidth = 1.5; ctx.lineCap = ctx.lineJoin = 'round';
-    const sy = scrollY;
-    for (const s of stars) {
-      const x = ((s.x - (calm ? 0 : t * 0.0036 * s.z)) % w + w) % w;
-      const y = ((s.y - sy * s.z * 0.15) % (h * 3) + h * 3) % (h * 3);
-      if (y > h) continue;
-      const tw = calm ? 1 : 0.85 + 0.15 * Math.sin(t * 0.001 * s.s + s.t);
-      ink(s.p, x, y, {s: 0.6 + 0.25 * s.z, rot: s.rot, alpha: (0.25 + 0.12 * s.z) * tw});
-    }
-    // background bodies sit back so text over them stays readable
-    const A = 0.45;
-    ink(body.sun, w * 0.6, h * 0.1 - sy * 0.04, {rot: calm ? 0 : t * 0.00008, alpha: A});
-    ink(body.cratered, w * 0.92, h * 0.62 - sy * 0.1, {fill: true, alpha: A});
-    const gx = w * 0.1, gy = h * 0.86 - sy * 0.18;
+  function scene() {  // painted once per resize
+    pen(cv);
+    for (const s of stars) ink(s.p, s.x, s.y, {s: 0.6 + 0.25 * s.z, rot: s.rot, alpha: 0.25 + 0.12 * s.z});
+    const A = 0.45;  // background bodies sit back so text over them stays readable
+    ink(body.sun, w * 0.6, h * 0.1, {alpha: A});
+    ink(body.cratered, w * 0.92, h * 0.62, {fill: true, alpha: A});
+    const gx = w * 0.1, gy = h * 0.86;
     ink(body.ringB, gx, gy, {rot: -0.2, alpha: A});
     ink(body.giant, gx, gy, {fill: true, alpha: A});
     ink(body.ringF, gx, gy, {rot: -0.2, alpha: A});
-    const p3y = h * 1.2 - sy * 0.3;
-    if (p3y < h + 20) ink(body.small, w * 0.6, p3y, {fill: true, alpha: A});
-    const a = calm ? 1 : t * 0.00012;
-    ink(body.sat, w * 0.5 + Math.cos(a) * w * 0.42, h * 0.35 + Math.sin(a * 1.3) * h * 0.18 - sy * 0.06, {rot: Math.sin(a) * 0.3, fill: true, alpha: A});
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
-    if (calm) return;
+    ink(body.sat, w * 0.78, h * 0.3, {rot: 0.2, fill: true, alpha: A});
+  }
 
-    if (t > nextMeteor) { meteors.push({x: Math.random() * w * 0.8, y: Math.random() * h * 0.3, life: 0}); nextMeteor = t + 12000 + Math.random() * 10000; }
+  function frame(t) {
+    pen(fx);
     meteors = meteors.filter(m => ++m.life < 40);
     for (const m of meteors) {
       const x = (m.x + m.life * 6) * dpr, y = (m.y + m.life * 3) * dpr;
@@ -133,16 +118,9 @@
       ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, 2 * dpr, 0, 7); ctx.fill();
     }
-    ctx.globalAlpha = 1;
-
-    if (t > nextAlien && aliens.length < 1) {
-      const k = Math.random(), dir = Math.random() < 0.5 ? 1 : -1, kind = KINDS[k < 0.5 ? 0 : k < 0.85 ? 1 : 2];
-      aliens.push(Object.assign({}, kind, {x: dir > 0 ? -40 : w + 40, y: 40 + Math.random() * h * 0.7, dir, wob: Math.random() * 6}));
-      nextAlien = t + 15000 + Math.random() * 15000;
-    }
     aliens = aliens.filter(a => a.x > -60 && a.x < w + 60);
     for (const a of aliens) {
-      a.x += a.dir * a.sp;
+      a.x += a.dir * a.sp * 2;  // 30fps, so double the old per-frame step
       a.cy = a.y + Math.sin(t * 0.004 + a.wob) * (a.ufo ? 8 : 3);
       const rot = a.rocket ? a.dir * Math.PI / 2 : Math.sin(t * 0.003 + a.wob) * 0.08;
       if (a.ufo && Math.floor(t / 600) % 3 === 0) {  // tractor beam
@@ -165,9 +143,30 @@
       ctx.font = '700 18px Kalam, cursive';
       ctx.fillText('+100', -14, -18 - k * 16);
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
   }
+
+  // the loop only exists while something is flying; idle pages cost nothing
+  let raf = 0, last = 0;
+  const tick = t => {
+    raf = 0;
+    if (t - last > 32) { last = t; frame(t); }
+    if (aliens.length || meteors.length || pops.length) raf = requestAnimationFrame(tick);
+    else pen(fx);
+  };
+  const wake = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); };
+  const spawnAlien = () => {
+    setTimeout(spawnAlien, 15000 + Math.random() * 15000);
+    if (document.hidden || aliens.length) return;
+    const k = Math.random(), dir = Math.random() < 0.5 ? 1 : -1, kind = KINDS[k < 0.5 ? 0 : k < 0.85 ? 1 : 2];
+    aliens.push(Object.assign({}, kind, {x: dir > 0 ? -40 : w + 40, y: 40 + Math.random() * h * 0.7, dir, wob: Math.random() * 6}));
+    wake();
+  };
+  const spawnMeteor = () => {
+    setTimeout(spawnMeteor, 12000 + Math.random() * 10000);
+    if (document.hidden) return;
+    meteors.push({x: Math.random() * w * 0.8, y: Math.random() * h * 0.3, life: 0});
+    wake();
+  };
 
   // Click an alien to pop it, unless the click landed on something interactive.
   let popped = 0;
@@ -177,18 +176,12 @@
     if (!hit) return;
     aliens.splice(aliens.indexOf(hit), 1);
     pops.push({x: hit.x, y: hit.cy, t: performance.now()});
+    wake();
     const b = document.getElementById('alienscore');
     if (b) { b.textContent = '👾 ' + ++popped; b.hidden = false; }
   });
 
-  let raf = 0;
-  let last = 0;  // ponytail: ~30fps is plenty for doodles drifting by
-  const tick = t => { if (t - last > 32) { last = t; draw(t); } raf = requestAnimationFrame(tick); };
-  seed();
-  addEventListener('resize', () => { seed(); if (calm) draw(0); });
-  if (calm) { draw(0); addEventListener('scroll', () => draw(0), {passive: true}); }
-  else {
-    raf = requestAnimationFrame(tick);
-    document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(tick); });
-  }
+  seed(); scene();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { seed(); scene(); }, 150); });
+  if (!calm) { setTimeout(spawnAlien, 6000); setTimeout(spawnMeteor, 8000); }
 })();
