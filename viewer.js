@@ -1,10 +1,9 @@
 // 3D viewer for project pages: every <div class="v3d" data-src="…glb"> becomes an orbitable model.
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-
-const loader = new GLTFLoader();
-document.querySelectorAll('.v3d').forEach(box => {
+// three.js and the model download only once a viewer is near the screen, after the page itself has loaded.
+const start = async box => {
+  const [THREE, {GLTFLoader}, {OrbitControls}] = await Promise.all([
+    import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/controls/OrbitControls.js')]);
+  const loader = new GLTFLoader();
   const canvas = box.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, antialias: false});
   const scene = new THREE.Scene();
@@ -36,15 +35,17 @@ document.querySelectorAll('.v3d').forEach(box => {
   };
   new ResizeObserver(size).observe(box);
 
-  loader.load(box.dataset.src, gltf => {
+  loader.load(box.dataset.src, async gltf => {
     const model = gltf.scene;
     if ('zup' in box.dataset) model.rotation.x = -Math.PI / 2;  // Onshape/STEP exports are Z-up
-    model.traverse(o => {
-      if (!o.isMesh) return;
-      o.geometry.computeVertexNormals();
-      o.material.flatShading = true;
+    const meshes = [];
+    model.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (let i = 0, t = performance.now(); i < meshes.length; i++) {  // outlines are slow: pause every 12 ms so the page stays smooth
+      const o = meshes[i];
+      o.material.flatShading = true;  // flat shading ignores vertex normals, so they are not computed
       o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), new THREE.LineBasicMaterial({color: 0x111111})));
-    });
+      if (performance.now() - t > 12) { await new Promise(r => setTimeout(r)); t = performance.now(); }
+    }
     const b = new THREE.Box3().setFromObject(model), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;
     model.position.sub(c);
     scene.add(model);
@@ -91,4 +92,11 @@ document.querySelectorAll('.v3d').forEach(box => {
   };
   // only spend GPU on viewers that are actually on screen
   new IntersectionObserver(([e]) => renderer.setAnimationLoop(e.isIntersecting ? loop : null)).observe(box);
-});
+};
+const near = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  near.unobserve(e.target);
+  start(e.target).catch(() => e.target.querySelector('.vload').textContent = 'MODEL FAILED TO LOAD');
+}), {rootMargin: '200px'});
+const watch = () => document.querySelectorAll('.v3d').forEach(b => near.observe(b));
+document.readyState === 'complete' ? watch() : addEventListener('load', watch);
