@@ -1,9 +1,9 @@
 
 const $=id=>document.getElementById(id);
-// Interactive toggle: remembers the choice and overrides the OS reduce-motion setting. Off = plain, still page.
+// Recruiter mode toggle: remembers the choice (or ?recruiter=1 / ?recruiter=0 in the URL). On = plain, still page with the recruiter panel on home.
 if($('fxbtn')){
-  $('fxbtn').textContent='✦ INTERACTIVE '+(window.KAS_CALM?'OFF':'ON');
-  $('fxbtn').onclick=()=>{try{localStorage.setItem('kas_fx',window.KAS_CALM?'on':'off')}catch(e){}location.reload()};
+  $('fxbtn').textContent='RECRUITER MODE '+(window.KAS_CALM?'ON':'OFF');
+  $('fxbtn').onclick=()=>{try{localStorage.setItem('kas_fx',window.KAS_CALM?'on':'off')}catch(e){}location.href=location.pathname+location.hash};
 }
 // Rotating Text: cycle the words in [data-rotate]
 document.querySelectorAll('[data-rotate]').forEach(el=>{
