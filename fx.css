@@ -17,8 +17,6 @@ main,footer{position:relative;z-index:1}
   background:radial-gradient(220px circle at var(--cx,50%) var(--cy,50%),rgba(0,0,0,.05),transparent 70%)}
 .fx-card.fx-hot::after{opacity:1}
 
-/* Magnet: uses the individual `translate` property so it stacks with any page transform */
-.fx-mag{translate:var(--mx,0px) var(--my,0px);transition:translate .25s cubic-bezier(.2,.8,.2,1)}
 
 /* Konami 1UP toast + green flicker */
 .fx-1up{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483645;pointer-events:none;

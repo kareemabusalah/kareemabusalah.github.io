@@ -156,39 +156,6 @@
     });
   });
 
-  // 6. Magnet (React Bits <Magnet>) - pull toward cursor within 60px, max 8px
-  fx('magnet', function () {
-    if (!fine || reduced) return;
-    var els = $$('[data-magnet]'); if (!els.length) return;
-    var rects = null, px = 0, py = 0, raf = 0;
-    els.forEach(function (el) { el.classList.add('fx-mag'); el._fx = [0, 0]; });
-    var stale = function () { rects = null; };
-    addEventListener('scroll', stale, { passive: true }); addEventListener('resize', stale);
-    function apply() {
-      raf = 0;
-      if (!rects) rects = els.map(function (el) { // measure once, minus current pull
-        var b = el.getBoundingClientRect();
-        return { l: b.left - el._fx[0], t: b.top - el._fx[1], w: b.width, h: b.height };
-      });
-      els.forEach(function (el, i) {
-        var b = rects[i], dx = px - (b.l + b.w / 2), dy = py - (b.t + b.h / 2), ox = 0, oy = 0;
-        if (Math.abs(dx) < b.w / 2 + 60 && Math.abs(dy) < b.h / 2 + 60) {
-          ox = dx * 0.2; oy = dy * 0.2;
-          var m = Math.hypot(ox, oy); if (m > 8) { ox *= 8 / m; oy *= 8 / m; }
-        }
-        if (ox !== el._fx[0] || oy !== el._fx[1]) {
-          el._fx = [ox, oy];
-          el.style.setProperty('--mx', ox.toFixed(1) + 'px'); el.style.setProperty('--my', oy.toFixed(1) + 'px');
-        }
-      });
-    }
-    addEventListener('pointermove', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      px = e.clientX; py = e.clientY;
-      if (!raf) raf = requestAnimationFrame(apply);
-    }, { passive: true });
-  });
-
   // ponytail: page-transition cover removed, it delayed every load and click
 
   // 11. Konami code -> 1UP toast + green flicker
