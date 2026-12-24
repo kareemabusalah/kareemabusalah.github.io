@@ -5,7 +5,7 @@ document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{
   try{sessionStorage.setItem('kas_rec',b.dataset.rec)}catch(e){location.search='?recruiter='+b.dataset.rec;return}
   location.href=location.pathname;
 });
-// Work tabs: ALL / HARDWARE / EO & DATA. work.html?track=hw or ?track=eo opens on that tab.
+// Work tabs: work.html?track=hw, ?track=eo or ?track=sw opens on that tab.
 const tracks=[...document.querySelectorAll('.tracks button')];
 if(tracks.length){
   const show=t=>{
